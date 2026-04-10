@@ -1,0 +1,16 @@
+{
+  "name": "perception-lab-screenshot",
+  "version": "1.0.0",
+  "description": "Screenshot and DOM extraction service using Playwright",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.1",
+    "playwright": "^1.49.1",
+    "@axe-core/playwright": "^4.10.1",
+    "cors": "^2.8.5"
+  }
+}

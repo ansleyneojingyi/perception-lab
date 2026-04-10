@@ -1,0 +1,73 @@
+# ─── Environment & Secrets ───
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+secrets.json
+
+# ─── Python ───
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ─── Node.js / Next.js ───
+node_modules/
+.next/
+out/
+dist/
+build/
+.vercel/
+*.tsbuildinfo
+
+# ─── ML Models (too large for git — users download separately) ───
+data/models/*.pth
+data/models/*.onnx
+data/models/*.safetensors
+data/models/transalnet/
+
+# ─── Datasets (too large — users download separately) ───
+data/personas/IPIP-FFM-data-8Nov2018/
+data/personas/big5_data.zip
+data/web_aesthetics/*.csv
+data/web_aesthetics/*.rar
+
+# ─── OS & Editor ───
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ─── Logs ───
+*.log
+logs/
+
+# ─── Testing ───
+coverage/
+htmlcov/
+.coverage
+
+# ─── Cache / Tmp ───
+.cache/
+tmp/
+temp/
+
+# ─── Scratch / Artifacts ───
+network.zip
+Black and White Modern Trendy Simple Typographic Design Studio Font Logo*.png
+Untitled design*.png
+
+# ─── Internal planning docs (not for public repo) ───
+FINAL_PLAN.md
+OVERHAUL_PLAN.md
+PERCEPTION_LAB_SPEC.md
+PERSONA_RESEARCH.md
+RESEARCH_DEEP_DIVE.md
