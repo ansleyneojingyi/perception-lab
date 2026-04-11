@@ -606,7 +606,7 @@ RATE_LIMIT_PER_MINUTE=20
 
 ### Reporting Vulnerabilities
 
-Found a security issue? Email `security@perception-lab.example` rather than opening a public issue.
+Found a security issue? Email `neojingyi7@gmail.com` rather than opening a public issue.
 
 ---
 
