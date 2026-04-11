@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageCircle, Heart, AlertTriangle, Smile, Frown, Meh, Sparkles, ThumbsUp, ThumbsDown } from "lucide-react";
 
@@ -28,7 +28,7 @@ export function LivePanelFeed({ personas, populationResults }: LivePanelFeedProp
   const [visibleCount, setVisibleCount] = useState(0);
   const [typingText, setTypingText] = useState<Record<number, string>>({});
 
-  const validPersonas = personas?.filter(p => !p.error) || [];
+  const validPersonas = useMemo(() => personas?.filter(p => !p.error) || [], [personas]);
 
   // Stream personas in one by one
   useEffect(() => {

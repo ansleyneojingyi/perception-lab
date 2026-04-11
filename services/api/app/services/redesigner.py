@@ -50,7 +50,7 @@ def build_redesign_prompt(analysis_data: dict, issues: list[dict], url: str) -> 
 
     primary_color = dominant_colors[0] if dominant_colors else "#6366f1"
 
-    return f"""You are a world-class UX designer and frontend engineer. You are shown a screenshot of a website and must redesign it to be dramatically better.
+    return f"""You are a world-class UX designer and frontend engineer (think Linear, Vercel, Stripe, Apple). You are shown a screenshot of a website and must redesign it into a dramatically better, MAGAZINE-QUALITY landing page.
 
 ORIGINAL SITE CONTEXT:
 - URL: {url}
@@ -64,52 +64,71 @@ USER RESEARCH IDENTIFIED THESE UX PROBLEMS:
 {issues_text}
 
 ═══════════════════════════════════════════════════════
-YOUR TASK: Generate a PRODUCTION-QUALITY HTML redesign.
+YOUR TASK: Generate a PRODUCTION-QUALITY, FULL-PAGE HTML redesign.
+This will be displayed side-by-side with the broken original — it MUST look obviously better at first glance.
 ═══════════════════════════════════════════════════════
 
-Design principles to follow (non-negotiable):
+⚠️ HARD REQUIREMENTS — failure on any of these is unacceptable:
 
-1. **Visual Hierarchy**: ONE clear H1 (hero headline, 48-64px). Subheadings must be visibly smaller. Body text 16-18px. Use font-weight contrast: 700 for headings, 400-500 for body.
+**LENGTH**: 8,000-15,000 characters of rich HTML. This is a FULL landing page, not a hero section. If your output is under 6,000 characters, you have failed.
 
-2. **Whitespace**: Generous padding (64-96px vertical section padding). Don't cram. Breathing room between elements (24-48px gaps).
+**SECTIONS** (ALL of these must be present, in this order):
+1. Sticky header with logo + 5 nav links + primary CTA button
+2. HERO — large headline (clamp(48px, 7vw, 88px)), subheadline, dual CTAs (primary + ghost), hero visual element (CSS-art, gradient mesh, or device mockup made with divs)
+3. LOGO STRIP — "Trusted by" + 5-6 fake company names styled as logos
+4. FEATURES GRID — 3 columns × 2 rows = 6 feature cards, each with an inline SVG icon, title, description
+5. SHOWCASE — large image-like block with overlapping cards, screenshots represented as styled divs, or a feature spotlight
+6. STATS — 3-4 big numbers with labels (e.g. "10M+ users", "99.9% uptime")
+7. TESTIMONIALS — 2-3 quote cards with avatar circles, name, role
+8. PRICING or CTA section — bold call-to-action card with gradient background
+9. FAQ — 4-5 question/answer rows
+10. Rich FOOTER — 4 columns of links + copyright + social icons
 
-3. **Color Palette**: Use the detected brand color ({primary_color}) as primary. Limit to 3-4 colors max: 1 primary, 1 neutral (gray), 1 accent, white. Use color purposefully (primary for CTAs, neutrals for text).
+**VISUAL RICHNESS** (the redesign in the screenshot is being judged for AESTHETIC QUALITY):
+- Use gradient backgrounds: `linear-gradient(135deg, ...)`, radial gradients, conic gradients
+- Build visual elements with pure CSS: gradient orbs, blurred shapes (filter: blur), glassmorphism cards (backdrop-filter: blur), geometric patterns
+- Use INLINE SVG for icons (every feature card needs one — provide actual <svg> markup with paths)
+- Use INLINE SVG for hero illustration (an abstract shape, dashboard mockup, phone outline, etc — at least 200 lines of SVG)
+- Card shadows: `box-shadow: 0 20px 60px -15px rgba(0,0,0,0.15)` for elevated cards
+- Subtle borders: `border: 1px solid rgba(0,0,0,0.06)`
+- Rounded corners: 12-24px
+- Hover states with transform and shadow transitions
 
-4. **Typography**: Use system fonts for speed: `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`. Line-height 1.5-1.7 for body, 1.1-1.2 for headings. Max-width 65ch for readable paragraphs.
+**TYPOGRAPHY** (use Google Fonts via @import — this is REQUIRED for visual quality):
+- @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+- Body font: 'Inter', system-ui, sans-serif
+- Headlines: font-weight 800-900, letter-spacing -0.03em, line-height 1.05
+- Body: font-weight 400, line-height 1.65, color #4a5568 or similar slate
+- Use text gradients on key words: `background: linear-gradient(...); -webkit-background-clip: text; color: transparent`
 
-5. **CTAs**: ONE primary CTA per section. Make it large (16-18px text, 16-24px padding), high-contrast (primary color background, white text), with clear action verbs. Optional secondary ghost/outline button.
+**COLOR SYSTEM** (build a sophisticated palette):
+- Primary brand color: {primary_color}
+- Use CSS custom properties (--primary, --primary-dark, --bg, --text, --text-muted, --border, --surface)
+- Dark text on light bg OR light text on dark bg — make a deliberate choice
+- Consider a dark hero with light sections below for drama
 
-6. **Layout**: Use modern CSS Grid and Flexbox. Hero section with headline + subheadline + CTA + hero image/visual. Feature sections with 3-column grids. Trust section with logos/testimonials. Footer with links.
+**LAYOUT**:
+- Max content width 1200px, centered
+- Sections: padding 80-120px vertical
+- CSS Grid for feature grids: `grid-template-columns: repeat(auto-fit, minmax(280px, 1fr))`
+- Generous gaps: 32-48px
 
-7. **Structure Required Sections**:
-   - <header> with nav (logo + 4-5 nav items + CTA)
-   - <main> containing:
-     - Hero section (headline, subheadline, primary CTA, supporting visual)
-     - Features/value props (3-column grid with icons + titles + descriptions)
-     - Social proof section (testimonials, logos, or stats)
-     - Secondary CTA section
-   - <footer> with link columns and copyright
+**CONTENT** (use REAL content from the original — not lorem ipsum):
+- Headlines must come from the original site's actual messaging
+- Feature descriptions can be inferred but must relate to the actual product
+- Preserve brand voice
 
-8. **Responsive**: Use CSS Grid with minmax for auto-responsive, media query at 768px for mobile stacking.
-
-9. **Polish Details**:
-   - Subtle box-shadows on cards: `0 1px 3px rgba(0,0,0,0.05)`, hover: `0 10px 25px rgba(0,0,0,0.1)`
-   - Rounded corners: 8-16px for cards/buttons
-   - Smooth hover transitions (200ms)
-   - Accessible contrast (WCAG AA minimum)
-
-10. **Content Preservation**: Use REAL text from the original site (headings, descriptions, CTA labels). Don't replace with lorem ipsum. Keep the brand's purpose and voice.
-
-OUTPUT FORMAT:
+**OUTPUT FORMAT**:
 - Start with `<!DOCTYPE html>` and end with `</html>`
-- All CSS in one `<style>` tag in the <head>
-- NO external resources (no Google Fonts, no CDN, no images from URLs — use SVG icons or CSS gradients)
-- NO markdown fences, NO explanations, NO comments outside code
-- Target length: 3000-6000 characters of rich, well-designed HTML
+- One `<style>` tag in <head>, one Google Fonts @import at top of style
+- Inline SVGs allowed (and required for icons/illustrations)
+- You MAY use https://images.unsplash.com/photo-1551434678-e076c223a692?w=800 style URLs for ONE hero image if you want, but inline SVG is preferred
+- NO markdown fences, NO explanations, NO surrounding text
+- NO JavaScript (it will be sandboxed off anyway)
 
-This will be rendered in an iframe and compared side-by-side with the broken original. Make it MEMORABLY better.
+Remember: this is being shown to a hackathon judge. The judge will compare it side-by-side with the original. If your output looks like a barebones bootstrap template, the demo fails. Pour effort into the visual design. Aim for "Awwwards.com winner" quality.
 
-Generate the complete HTML now:"""
+Generate the complete HTML now (8,000+ characters, all 10 sections present):"""
 
 
 async def generate_redesign(
@@ -121,125 +140,149 @@ async def generate_redesign(
     """Generate an AI-powered redesign with multi-provider fallback."""
     prompt = build_redesign_prompt(analysis_data, issues, url)
 
-    # Try Gemini first
-    result = await _generate_with_gemini(prompt, screenshot_bytes)
-    if result:
-        return result
+    # Provider chain — each tried in order until one succeeds.
+    # Mix of vision and text models so we always have a working path.
+    providers = [
+        ("gemini-2.5-flash", lambda: _generate_with_gemini(prompt, screenshot_bytes, "gemini-2.5-flash")),
+        ("gemini-2.5-flash-lite", lambda: _generate_with_gemini(prompt, screenshot_bytes, "gemini-2.5-flash-lite")),
+        ("groq-llama-4-scout", lambda: _generate_with_groq(prompt, screenshot_bytes, "meta-llama/llama-4-scout-17b-16e-instruct", with_image=True)),
+        ("groq-llama-3.3-70b", lambda: _generate_with_groq(prompt, b"", "llama-3.3-70b-versatile", with_image=False)),
+        ("openrouter-llama-4-maverick", lambda: _generate_with_openrouter(prompt, screenshot_bytes, "meta-llama/llama-4-maverick:free")),
+        ("openrouter-deepseek-chat", lambda: _generate_with_openrouter(prompt, b"", "deepseek/deepseek-chat-v3.1:free")),
+    ]
 
-    # Fall back to Groq Llama 4 Scout (vision)
-    logger.info("Gemini failed, trying Groq fallback")
-    result = await _generate_with_groq(prompt, screenshot_bytes)
-    if result:
-        return result
-
-    # Fall back to OpenRouter vision model
-    logger.info("Groq failed, trying OpenRouter fallback")
-    result = await _generate_with_openrouter(prompt, screenshot_bytes)
-    if result:
-        return result
+    for name, fn in providers:
+        try:
+            result = await fn()
+            if result:
+                logger.info(f"Redesign generated by {name} ({result['metadata']['length_chars']} chars)")
+                return result
+            logger.info(f"Provider {name} returned no usable result, trying next")
+        except Exception as e:
+            logger.warning(f"Provider {name} crashed: {e}")
 
     logger.error("All redesign providers failed")
     return None
 
 
-async def _generate_with_gemini(prompt: str, screenshot_bytes: bytes) -> Optional[dict]:
+async def _generate_with_gemini(prompt: str, screenshot_bytes: bytes, model: str = "gemini-2.5-flash") -> Optional[dict]:
     try:
         from google import genai
         from google.genai import types
         import os
 
-        client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY", ""))
+        api_key = os.environ.get("GEMINI_API_KEY", "")
+        if not api_key:
+            return None
+
+        client = genai.Client(api_key=api_key)
         contents = []
         if screenshot_bytes:
             contents.append(types.Part.from_bytes(data=screenshot_bytes, mime_type="image/jpeg"))
         contents.append(prompt)
 
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=model,
             contents=contents,
-            config={"temperature": 0.7, "max_output_tokens": 12288},
+            config={"temperature": 0.85, "max_output_tokens": 32768},
         )
         html = _clean_html_output(response.text or "")
-        if html and len(html) > 500 and "<!DOCTYPE" in html.upper():
-            return {"html": html, "metadata": {"model": "gemini-2.5-flash", "length_chars": len(html)}}
+        if html and len(html) > 1500 and "<!DOCTYPE" in html.upper():
+            return {"html": html, "metadata": {"model": model, "length_chars": len(html)}}
+        logger.warning(f"Gemini {model} returned short/invalid output ({len(html)} chars)")
     except Exception as e:
-        logger.warning(f"Gemini redesign failed: {e}")
+        logger.warning(f"Gemini {model} failed: {e}")
     return None
 
 
-async def _generate_with_groq(prompt: str, screenshot_bytes: bytes) -> Optional[dict]:
+async def _generate_with_groq(prompt: str, screenshot_bytes: bytes, model: str, with_image: bool = True) -> Optional[dict]:
     try:
         import os, httpx, base64 as b64
         groq_key = os.environ.get("GROQ_API_KEY", "")
         if not groq_key:
             return None
 
-        user_content = []
-        if screenshot_bytes:
+        if with_image and screenshot_bytes:
+            user_content: object = []
             img_b64 = b64.b64encode(screenshot_bytes).decode()
             user_content.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{img_b64}"}})
-        user_content.append({"type": "text", "text": prompt})
+            user_content.append({"type": "text", "text": prompt})
+        else:
+            user_content = prompt
 
         async with httpx.AsyncClient(timeout=120) as client:
             response = await client.post(
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
                 json={
-                    "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+                    "model": model,
                     "messages": [
-                        {"role": "system", "content": "You are an expert UX designer and frontend engineer. Output only complete HTML files."},
+                        {"role": "system", "content": "You are an expert UX designer and frontend engineer. Output only complete HTML files. Always produce 8000+ characters of rich, multi-section landing page HTML with inline SVG icons, CSS gradients, and at least 8 distinct sections."},
                         {"role": "user", "content": user_content},
                     ],
-                    "temperature": 0.8,
+                    "temperature": 0.85,
                     "max_completion_tokens": 8000,
                 },
             )
-            response.raise_for_status()
+            if response.status_code != 200:
+                logger.warning(f"Groq {model} HTTP {response.status_code}: {response.text[:400]}")
+                return None
             data = response.json()
             raw = data["choices"][0]["message"]["content"]
             html = _clean_html_output(raw)
-            if html and len(html) > 500 and "<!DOCTYPE" in html.upper():
-                return {"html": html, "metadata": {"model": "llama-4-scout", "length_chars": len(html)}}
+            if html and len(html) > 1500 and "<!DOCTYPE" in html.upper():
+                return {"html": html, "metadata": {"model": model, "length_chars": len(html)}}
+            logger.warning(f"Groq {model} returned short/invalid output ({len(html)} chars)")
     except Exception as e:
-        logger.warning(f"Groq redesign failed: {e}")
+        logger.warning(f"Groq {model} failed: {e}")
     return None
 
 
-async def _generate_with_openrouter(prompt: str, screenshot_bytes: bytes) -> Optional[dict]:
+async def _generate_with_openrouter(prompt: str, screenshot_bytes: bytes, model: str) -> Optional[dict]:
     try:
         import os, httpx, base64 as b64
         or_key = os.environ.get("OPENROUTER_API_KEY", "")
         if not or_key:
             return None
 
-        user_content = []
         if screenshot_bytes:
+            user_content: object = []
             img_b64 = b64.b64encode(screenshot_bytes).decode()
             user_content.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{img_b64}"}})
-        user_content.append({"type": "text", "text": prompt})
+            user_content.append({"type": "text", "text": prompt})
+        else:
+            user_content = prompt
 
-        async with httpx.AsyncClient(timeout=120) as client:
+        async with httpx.AsyncClient(timeout=180) as client:
             response = await client.post(
                 "https://openrouter.ai/api/v1/chat/completions",
-                headers={"Authorization": f"Bearer {or_key}", "Content-Type": "application/json"},
+                headers={
+                    "Authorization": f"Bearer {or_key}",
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": "https://perception-lab.dev",
+                    "X-Title": "Perception Lab",
+                },
                 json={
-                    "model": "google/gemini-2.0-flash-exp:free",
+                    "model": model,
                     "messages": [
-                        {"role": "system", "content": "You are an expert UX designer. Output only complete HTML files."},
+                        {"role": "system", "content": "You are an expert UX designer and frontend engineer. Output only complete HTML files with 8000+ characters of rich, multi-section landing page HTML."},
                         {"role": "user", "content": user_content},
                     ],
-                    "temperature": 0.7,
-                    "max_tokens": 8192,
+                    "temperature": 0.8,
+                    "max_tokens": 12000,
                 },
             )
-            response.raise_for_status()
+            if response.status_code != 200:
+                logger.warning(f"OpenRouter {model} HTTP {response.status_code}: {response.text[:400]}")
+                return None
             data = response.json()
             raw = data["choices"][0]["message"]["content"]
             html = _clean_html_output(raw)
-            if html and len(html) > 500 and "<!DOCTYPE" in html.upper():
-                return {"html": html, "metadata": {"model": "llama-3.2-11b-vision", "length_chars": len(html)}}
+            if html and len(html) > 1500 and "<!DOCTYPE" in html.upper():
+                return {"html": html, "metadata": {"model": model, "length_chars": len(html)}}
+            logger.warning(f"OpenRouter {model} returned short/invalid output ({len(html)} chars)")
     except Exception as e:
-        logger.warning(f"OpenRouter redesign failed: {e}")
+        logger.warning(f"OpenRouter {model} failed: {e}")
     return None
 
 

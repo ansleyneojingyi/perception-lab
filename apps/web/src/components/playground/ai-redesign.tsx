@@ -167,14 +167,16 @@ export function AIRedesign({ url, originalScreenshot, originalScore }: AIRedesig
                   <span className="text-[10px] font-semibold text-primary uppercase">AI Redesign</span>
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/15 text-primary">Generated</span>
                 </div>
-                <div className="rounded-xl border border-primary/30 overflow-hidden bg-white" style={{ height: 500 }}>
+                <div className="rounded-xl border border-primary/30 overflow-hidden bg-white relative" style={{ height: 720 }}>
                   <iframe
                     srcDoc={result.html}
                     sandbox=""
                     referrerPolicy="no-referrer"
                     className="w-full h-full border-0"
                     title="AI Redesign"
+                    scrolling="yes"
                   />
+                  <div className="absolute bottom-2 right-2 text-[9px] px-2 py-1 rounded bg-black/60 text-white pointer-events-none">scroll inside ↕</div>
                 </div>
               </div>
             </div>

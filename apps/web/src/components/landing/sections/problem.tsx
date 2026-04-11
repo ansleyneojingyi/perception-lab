@@ -20,34 +20,34 @@ export function ProblemSection() {
           <div>
             <p className="text-xs font-semibold text-primary tracking-widest uppercase mb-4">The Problem</p>
             <h2 className="text-3xl sm:text-4xl font-heading tracking-tight leading-tight">
-              Your website is losing visitors you&apos;ll{" "}
-              <span className="font-sketch text-destructive text-[1.15em]">never</span>{" "}
-              know about.
+              You&apos;re a developer, not a designer.{" "}
+              <span className="font-sketch text-destructive text-[1.15em]">And it shows.</span>
             </h2>
             <div className="mt-4 p-4 rounded-xl bg-card border border-border/70">
-              <p className="text-xs font-semibold text-primary mb-1">Meet Margaret, 67</p>
+              <p className="text-xs font-semibold text-primary mb-1">Meet Alex, solo founder</p>
               <p className="text-sm text-muted-foreground leading-relaxed italic">
-                &ldquo;I just wanted to book a doctor&apos;s appointment. But the buttons were tiny.
-                The text was grey on grey. I couldn&apos;t find the phone number. I gave up.&rdquo;
+                &ldquo;It&apos;s 2am the night before launch. I just finished the backend. My landing page
+                is a Tailwind template and three buttons I slapped together. I have no idea if anyone
+                is going to click Sign Up tomorrow.&rdquo;
               </p>
               <p className="text-[10px] text-muted-foreground/60 mt-2">
-                — A real user experience. And your designers will never hear about it.
+                — Every indie hacker on launch day, ever.
               </p>
             </div>
             <p className="mt-4 text-muted-foreground leading-relaxed text-sm">
-              Traditional UX testing costs $10,000 and takes 6 weeks. Meanwhile, every day,
-              thousands of Margarets silently bounce from your site.
-              <span className="text-foreground font-medium"> We simulate 200 of them in 60 seconds.</span>
+              Traditional UX studies cost $10,000 and take 6 weeks. Hiring a designer costs more.
+              You don&apos;t have either.
+              <span className="text-foreground font-medium"> We built the UX team every solo founder wishes they had.</span>
             </p>
           </div>
 
           {/* Right: Stats */}
           <div className="grid grid-cols-2 gap-4">
             {[
-              { stat: "60%", desc: "of dev time spent reading code, not writing it", src: "GitHub Research" },
+              { stat: "90%", desc: "of startup landing pages convert below 2%", src: "ConversionXL" },
               { stat: "53%", desc: "of mobile visitors leave if page takes >3 seconds", src: "Google" },
-              { stat: "88%", desc: "of users won't return after a bad UX experience", src: "Toptal" },
-              { stat: "$2.6B", desc: "lost annually to poor website usability", src: "Forrester" },
+              { stat: "$10K", desc: "average cost of a single UX research study", src: "Nielsen Norman" },
+              { stat: "6 wks", desc: "how long traditional user testing takes", src: "NN/g 2024" },
             ].map((item, i) => (
               <motion.div
                 key={item.stat}

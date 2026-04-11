@@ -140,8 +140,10 @@ export function HeroSection() {
             </h1>
 
             <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-md">
-              200 AI personas powered by real eye-tracking + 1M Big Five assessments
-              evaluate your site in 60 seconds. Then we <span className="text-primary font-semibold">redesign it for you</span>.
+              Shipping a landing page and worried nobody will click Sign Up?
+              200 AI personas evaluate your site in 60 seconds — then we
+              <span className="text-primary font-semibold"> redesign it for you</span>.
+              For developers who can&apos;t afford a designer.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-4">
