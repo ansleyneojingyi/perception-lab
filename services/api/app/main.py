@@ -887,8 +887,10 @@ async def analyze_full_site(req: dict):
     and analyzes each one. Returns aggregated results + weakest-page-in-funnel insight.
     """
     start_url = req.get("url")
-    if not start_url:
-        raise HTTPException(status_code=400, detail="url is required")
+    if not start_url or not isinstance(start_url, str):
+        raise HTTPException(status_code=400, detail="url is required (string)")
+    if len(start_url) > settings.MAX_URL_LENGTH:
+        raise HTTPException(status_code=400, detail=f"url too long (max {settings.MAX_URL_LENGTH})")
 
     # Security: validate URL to prevent SSRF
     try:
@@ -896,7 +898,10 @@ async def analyze_full_site(req: dict):
     except URLValidationError as e:
         raise HTTPException(status_code=400, detail=f"Invalid URL: {e}")
 
-    max_pages = min(int(req.get("max_pages", 5)), 8)
+    try:
+        max_pages = min(int(req.get("max_pages", 5)), 8)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="max_pages must be an integer")
 
     try:
         # Step 1: Capture the homepage to discover internal links
@@ -1038,8 +1043,10 @@ async def redesign_website(req: dict):
     from app.services.redesigner import generate_redesign
 
     url = req.get("url")
-    if not url:
-        raise HTTPException(status_code=400, detail="url is required")
+    if not url or not isinstance(url, str):
+        raise HTTPException(status_code=400, detail="url is required (string)")
+    if len(url) > settings.MAX_URL_LENGTH:
+        raise HTTPException(status_code=400, detail=f"url too long (max {settings.MAX_URL_LENGTH})")
 
     # Security: validate URL to prevent SSRF
     try:
@@ -1118,6 +1125,10 @@ async def redesign_website(req: dict):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+_REPO_PART_RE = __import__("re").compile(r"^[A-Za-z0-9._-]{1,100}$")
+_FILE_PATH_RE = __import__("re").compile(r"^[A-Za-z0-9._/-]{1,200}$")
+
+
 @app.post("/api/github/create-pr")
 async def create_github_pr(req: dict):
     """Create a GitHub PR with CSS fix suggestions."""
@@ -1126,14 +1137,28 @@ async def create_github_pr(req: dict):
     css_content = req.get("css_content", "")
     file_path = req.get("file_path", "styles/perception-lab-fixes.css")
 
-    if not token or not repo:
-        raise HTTPException(status_code=400, detail="token and repo are required")
+    # --- Input validation (prevents path traversal, format injection, oversized payloads) ---
+    if not token or not isinstance(token, str) or len(token) > 200:
+        raise HTTPException(status_code=400, detail="token is required (string, max 200 chars)")
+    if not repo or not isinstance(repo, str):
+        raise HTTPException(status_code=400, detail="repo is required")
+    if not isinstance(css_content, str) or len(css_content) > 100_000:
+        raise HTTPException(status_code=400, detail="css_content must be a string under 100KB")
+    if not isinstance(file_path, str):
+        raise HTTPException(status_code=400, detail="file_path must be a string")
+    # Block path traversal
+    if ".." in file_path or file_path.startswith("/") or file_path.startswith("\\"):
+        raise HTTPException(status_code=400, detail="file_path may not contain '..' or start with /")
+    if not _FILE_PATH_RE.match(file_path):
+        raise HTTPException(status_code=400, detail="file_path may only contain letters, digits, '.', '_', '-', '/'")
 
     try:
         parts = repo.split("/")
         if len(parts) != 2:
             raise HTTPException(status_code=400, detail="repo must be owner/repo format")
         owner, repo_name = parts
+        if not _REPO_PART_RE.match(owner) or not _REPO_PART_RE.match(repo_name):
+            raise HTTPException(status_code=400, detail="repo owner/name must be alphanumeric with '.', '_', '-' only")
 
         headers = {"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"}
 

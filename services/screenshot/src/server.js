@@ -2,10 +2,85 @@ const express = require('express');
 const { chromium } = require('playwright');
 const { AxeBuilder } = require('@axe-core/playwright');
 const cors = require('cors');
+const dns = require('dns').promises;
+const net = require('net');
+const { URL } = require('url');
 
 const app = express();
-app.use(cors());
-app.use(express.json({ limit: '50mb' }));
+
+// Trust proxy only when behind a known reverse proxy (set via env in production)
+if (process.env.TRUST_PROXY === 'true') app.set('trust proxy', 1);
+
+// CORS — only allow the API gateway by default (override via SCREENSHOT_CORS_ORIGIN)
+const ALLOWED_ORIGINS = (process.env.SCREENSHOT_CORS_ORIGIN || 'http://127.0.0.1:8000,http://localhost:8000')
+  .split(',').map(s => s.trim()).filter(Boolean);
+app.use(cors({
+  origin: (origin, cb) => {
+    // Allow requests with no origin (curl, server-to-server) and explicit allowlist
+    if (!origin || ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
+    return cb(new Error('Not allowed by CORS'));
+  },
+  credentials: false,
+  methods: ['POST', 'GET', 'OPTIONS'],
+}));
+app.use(express.json({ limit: '256kb' })); // tighter request body cap (was 50mb — DoS vector)
+
+// Simple shared-secret auth so only the API gateway can call us
+const SHARED_SECRET = process.env.SCREENSHOT_SHARED_SECRET || '';
+app.use((req, res, next) => {
+  if (req.path === '/health') return next();
+  if (!SHARED_SECRET) return next(); // disabled if not configured (dev)
+  const provided = req.header('x-screenshot-secret');
+  if (provided !== SHARED_SECRET) return res.status(401).json({ error: 'unauthorized' });
+  next();
+});
+
+// SSRF guard — block private/loopback/cloud-metadata addresses
+const PRIVATE_RANGES_V4 = [
+  ['10.0.0.0', 8], ['172.16.0.0', 12], ['192.168.0.0', 16],
+  ['127.0.0.0', 8], ['169.254.0.0', 16], ['0.0.0.0', 8],
+  ['100.64.0.0', 10], ['198.18.0.0', 15], ['224.0.0.0', 4], ['240.0.0.0', 4],
+];
+function ipToInt(ip) { return ip.split('.').reduce((a, o) => (a << 8) + parseInt(o, 10), 0) >>> 0; }
+function inCidr(ip, base, bits) {
+  if (!net.isIPv4(ip) || !net.isIPv4(base)) return false;
+  const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
+  return (ipToInt(ip) & mask) === (ipToInt(base) & mask);
+}
+function isBlockedAddress(addr) {
+  if (net.isIPv6(addr)) {
+    const norm = addr.toLowerCase();
+    return norm === '::1' || norm.startsWith('fc') || norm.startsWith('fd') || norm.startsWith('fe80');
+  }
+  if (!net.isIPv4(addr)) return true; // unknown family — block
+  return PRIVATE_RANGES_V4.some(([base, bits]) => inCidr(addr, base, bits));
+}
+async function validateUrlSafe(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') throw new Error('url is required');
+  if (rawUrl.length > 2048) throw new Error('url too long');
+  let parsed;
+  try { parsed = new URL(rawUrl); } catch { throw new Error('invalid url'); }
+  if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('only http/https allowed');
+  const hostname = parsed.hostname.toLowerCase();
+  const blockedHosts = new Set(['localhost', '0.0.0.0', '0', '::', '::1', 'metadata', 'metadata.google.internal']);
+  if (blockedHosts.has(hostname)) throw new Error(`blocked host: ${hostname}`);
+  // If hostname is already an IP, check directly; else resolve all addresses
+  if (net.isIP(hostname)) {
+    if (isBlockedAddress(hostname)) throw new Error(`blocked ip: ${hostname}`);
+  } else {
+    let addrs;
+    try { addrs = await dns.lookup(hostname, { all: true }); }
+    catch { throw new Error(`dns lookup failed: ${hostname}`); }
+    for (const a of addrs) {
+      if (isBlockedAddress(a.address)) throw new Error(`hostname resolves to blocked ip: ${a.address}`);
+    }
+  }
+  // Port allowlist
+  if (parsed.port && !['80', '443', '8080', '8443'].includes(parsed.port)) {
+    throw new Error(`port ${parsed.port} not allowed`);
+  }
+  return parsed.toString();
+}
 
 let browser;
 
@@ -71,6 +146,11 @@ app.post('/capture', async (req, res) => {
 
   if (!url) return res.status(400).json({ error: 'url is required' });
 
+  // SSRF guard — reject private/loopback/cloud-metadata targets
+  let safeUrl;
+  try { safeUrl = await validateUrlSafe(url); }
+  catch (e) { return res.status(400).json({ error: `url validation failed: ${e.message}` }); }
+
   const b = await getBrowser();
   const context = await b.newContext({
     viewport: { width: viewportWidth, height: viewportHeight },
@@ -90,7 +170,7 @@ app.post('/capture', async (req, res) => {
       return route.continue();
     });
 
-    await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
+    await page.goto(safeUrl, { waitUntil: 'networkidle', timeout: 30000 });
     await dismissCookieBanner(page);
 
     // Trigger lazy loading
@@ -251,7 +331,7 @@ app.post('/capture', async (req, res) => {
       performance,
       accessibility: accessibilityResults,
       metadata: {
-        url,
+        url: safeUrl,
         capturedAt: new Date().toISOString(),
         viewport: { width: viewportWidth, height: viewportHeight },
         deviceScaleFactor,
@@ -270,4 +350,5 @@ app.post('/capture', async (req, res) => {
 app.get('/health', (_, res) => res.json({ status: 'ok', service: 'screenshot' }));
 
 const PORT = process.env.PORT || 8082;
-app.listen(PORT, () => console.log(`Screenshot service running on :${PORT}`));
+const HOST = process.env.HOST || '127.0.0.1'; // bind to loopback by default — never expose publicly without an explicit override
+app.listen(PORT, HOST, () => console.log(`Screenshot service running on http://${HOST}:${PORT}`));
